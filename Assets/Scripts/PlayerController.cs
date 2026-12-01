@@ -18,6 +18,8 @@ public class PlayerController : MonoBehaviour
     private float verticalSpeed = 0f;
     private bool isJumping = false;
     public float terminalSpeed = 15f;
+    public float coyoteTime = 0.15f;
+    private float coyoteTimer = 0f;
 
     public enum FacingDirection
     {
@@ -50,9 +52,20 @@ public class PlayerController : MonoBehaviour
             lastDirection = FacingDirection.right;
         }
 
-        if (Keyboard.current.spaceKey.wasPressedThisFrame && IsGrounded())
+  
+        if (IsGrounded() && verticalSpeed <= 0 && !isJumping)
+        {
+            coyoteTimer = coyoteTime;
+        }
+        else
+        {
+            coyoteTimer -= Time.deltaTime;
+        }
+
+        if (Keyboard.current.spaceKey.wasPressedThisFrame && coyoteTimer > 0)
         {
             isJumping = true;
+            coyoteTimer = 0;
         }
 
         MovementUpdate(input);
@@ -112,11 +125,12 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+       
         if (!IsGrounded() || verticalSpeed > 0)
         {
             verticalSpeed += gravity * Time.fixedDeltaTime;
 
-            
+    
             verticalSpeed = Mathf.Clamp(verticalSpeed, -terminalSpeed, jumpVelocity);
         }
         else
