@@ -1629,7 +1629,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 3
+  m_GravityScale: 0
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -1641,6 +1641,24 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 4
+--- !u!114 &1471120881
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1471120875}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86a1ce42ea3e3dd44868493ae73ec06d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+  moveSpeed: 5
+  acceleration: 15
+  deceleration: 20
+  groundCollier: {fileID: 1054579209}
+  apexHeight: 3
+  apexTime: 0.5
 --- !u!1 &2077868377
 GameObject:
   m_ObjectHideFlags: 0
@@ -4310,6 +4328,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8927549095852432977, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1471120876}
+    - targetCorrespondingSourceObject: {fileID: 8927549095852432977, guid: c0063abd85bf41b4faef95c439286949, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1471120881}
   m_SourcePrefab: {fileID: 100100000, guid: c0063abd85bf41b4faef95c439286949, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

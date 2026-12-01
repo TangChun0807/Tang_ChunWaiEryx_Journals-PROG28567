@@ -1,6 +1,6 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
+using static PlayerController;
 
 public class PlayerController : MonoBehaviour
 {
@@ -10,10 +10,14 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D rigi;
     private Vector2 playerInput;
     private float horizontalSpeed = 0f;
-    private FacingDirection lastDirection = FacingDirection.left;
+    private FacingDirection lastDirection = FacingDirection.right;
     public Collider2D groundCollier;
-
-
+    public float apexHeight = 3f;
+    public float apexTime = 0.5f;
+    private float gravity;
+    private float jumpVelocity;
+    private float verticalSpeed = 0f;
+    private bool isJumping = false;
 
     public enum FacingDirection
     {
@@ -23,37 +27,53 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         rigi = GetComponent<Rigidbody2D>();
+
+    
+        rigi.gravityScale = 0;
+
+        gravity = -2 * apexHeight / (apexTime * apexTime);
+        jumpVelocity = 2 * apexHeight / apexTime;
     }
 
     void Update()
     {
         Vector2 input = new Vector2();
 
-        // The input from the player needs to be determined and
-        // then passed in the to the MovementUpdate which should
-        // manage the actual movement of the character.
-
         if (Keyboard.current.aKey.isPressed)
         {
             input.x = -1;
+            lastDirection = FacingDirection.left;
         }
 
         if (Keyboard.current.dKey.isPressed)
         {
             input.x = 1;
+            lastDirection = FacingDirection.right;
+        }
+
+
+        if (Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            input.y = 1;
         }
 
         MovementUpdate(input);
-        Debug.Log(IsGrounded());
     }
 
-    private void MovementUpdate(Vector2 movementInput)
+    public void MovementUpdate(Vector2 movementInput)
     {
         playerInput = movementInput;
+
+        
+        if (movementInput.y > 0 && IsGrounded())
+        {
+            isJumping = true;
+        }
     }
 
     void FixedUpdate()
     {
+        
         float targetSpeed = playerInput.x * moveSpeed;
 
         if (playerInput.x != 0)
@@ -101,7 +121,23 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        rigi.linearVelocity = new Vector2(horizontalSpeed, rigi.linearVelocity.y);
+     
+        if (isJumping)
+        {
+            verticalSpeed = jumpVelocity;
+            isJumping = false;
+        }
+        else if (!IsGrounded() || verticalSpeed > 0)
+        {
+            verticalSpeed += gravity * Time.fixedDeltaTime;
+        }
+        else
+        {
+            verticalSpeed = 0;
+        }
+
+        rigi.linearVelocity = new Vector2(horizontalSpeed, verticalSpeed);
+       
     }
 
     public bool IsWalking()
@@ -126,27 +162,6 @@ public class PlayerController : MonoBehaviour
 
     public FacingDirection GetFacingDirection()
     {
-        if (rigi.linearVelocity.x > 0)
-        {
-            lastDirection = FacingDirection.right;
-        }
-
-        if (rigi.linearVelocity.x < 0)
-        {
-            lastDirection = FacingDirection.left;
-        }
-
-        if (lastDirection == FacingDirection.right)
-        {
-            return FacingDirection.right;
-        }
-
-        return FacingDirection.left;
-
-        
+        return lastDirection;
     }
 }
-
-
-
-
