@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using static PlayerController;
 
 public class PlayerController : MonoBehaviour
 {
@@ -18,6 +17,7 @@ public class PlayerController : MonoBehaviour
     private float jumpVelocity;
     private float verticalSpeed = 0f;
     private bool isJumping = false;
+    public float terminalSpeed = 15f;
 
     public enum FacingDirection
     {
@@ -28,10 +28,9 @@ public class PlayerController : MonoBehaviour
     {
         rigi = GetComponent<Rigidbody2D>();
 
-    
         rigi.gravityScale = 0;
 
-        gravity = -2 * apexHeight / (apexTime * apexTime);
+        gravity = -2 * apexHeight / Mathf.Pow(apexTime, 2);
         jumpVelocity = 2 * apexHeight / apexTime;
     }
 
@@ -51,10 +50,9 @@ public class PlayerController : MonoBehaviour
             lastDirection = FacingDirection.right;
         }
 
-
-        if (Keyboard.current.spaceKey.wasPressedThisFrame)
+        if (Keyboard.current.spaceKey.wasPressedThisFrame && IsGrounded())
         {
-            input.y = 1;
+            isJumping = true;
         }
 
         MovementUpdate(input);
@@ -63,17 +61,10 @@ public class PlayerController : MonoBehaviour
     public void MovementUpdate(Vector2 movementInput)
     {
         playerInput = movementInput;
-
-        
-        if (movementInput.y > 0 && IsGrounded())
-        {
-            isJumping = true;
-        }
     }
 
     void FixedUpdate()
     {
-        
         float targetSpeed = playerInput.x * moveSpeed;
 
         if (playerInput.x != 0)
@@ -121,23 +112,25 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-     
-        if (isJumping)
-        {
-            verticalSpeed = jumpVelocity;
-            isJumping = false;
-        }
-        else if (!IsGrounded() || verticalSpeed > 0)
+        if (!IsGrounded() || verticalSpeed > 0)
         {
             verticalSpeed += gravity * Time.fixedDeltaTime;
+
+            
+            verticalSpeed = Mathf.Clamp(verticalSpeed, -terminalSpeed, jumpVelocity);
         }
         else
         {
             verticalSpeed = 0;
         }
 
+        if (isJumping)
+        {
+            verticalSpeed = jumpVelocity;
+            isJumping = false;
+        }
+
         rigi.linearVelocity = new Vector2(horizontalSpeed, verticalSpeed);
-       
     }
 
     public bool IsWalking()

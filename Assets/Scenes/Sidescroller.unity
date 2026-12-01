@@ -1628,7 +1628,7 @@ Rigidbody2D:
   m_UseAutoMass: 0
   m_Mass: 1
   m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_AngularDamping: 0
   m_GravityScale: 0
   m_Material: {fileID: 0}
   m_IncludeLayers:
@@ -1641,7 +1641,7 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 4
---- !u!114 &1471120881
+--- !u!114 &1471120878
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4330,7 +4330,7 @@ PrefabInstance:
       addedObject: {fileID: 1471120876}
     - targetCorrespondingSourceObject: {fileID: 8927549095852432977, guid: c0063abd85bf41b4faef95c439286949, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1471120881}
+      addedObject: {fileID: 1471120878}
   m_SourcePrefab: {fileID: 100100000, guid: c0063abd85bf41b4faef95c439286949, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
