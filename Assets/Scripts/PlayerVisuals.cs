@@ -20,7 +20,7 @@ public class PlayerVisuals : MonoBehaviour
 
     void Update()
     {
-        switch (playerController.GetFacingDirection())
+        switch (playerController.getFacingDirection())
         {
             case PlayerController.FacingDirection.left:
                 bodyRenderer.flipX = true;

@@ -4,70 +4,46 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
-    [Header("Horizontal Movement")]
     public float moveSpeed = 5f;
     public float acceleration = 15f;
     public float deceleration = 20f;
-
     private Rigidbody2D rigi;
     private Vector2 playerInput;
     private float horizontalSpeed = 0f;
-
     private FacingDirection lastDirection = FacingDirection.right;
-
-    [Header("Ground Detection")]
     public Collider2D groundCollier;
     public Vector2 groundCheckOffset = new Vector2(0f, -0.65f);
     public Vector2 groundCheckSize = new Vector2(0.5f, 0.1f);
     public LayerMask groundCheckMask;
-
-    private bool isGrounded = false;
-
-    [Header("Vertical Movement")]
+    private bool grounded = false;
     public float apexHeight = 3f;
     public float apexTime = 0.5f;
-
     private float gravity;
     private float jumpVelocity;
     private float verticalSpeed = 0f;
     private bool isJumping = false;
-
     public float terminalSpeed = 15f;
     public float coyoteTime = 0.15f;
-
     private float coyoteTimer = 0f;
-
-    [Header("Dash")]
     public float dashSpeed = 15f;
     public float dashDuration = 0.2f;
     public float dashCooldown = 0.5f;
-
     private float dashTimer = 0f;
     private float dashCooldownTimer = 0f;
     private float dashDirection;
-
     private bool isDashing = false;
     private bool canAirDash = true;
-
-    [Header("Wall Detection")]
     public Vector2 wallCheckOffset = new Vector2(0.35f, 0f);
     public Vector2 wallCheckSize = new Vector2(0.15f, 0.8f);
-
     private bool touchingLeftWall = false;
     private bool touchingRightWall = false;
-
-    [Header("Wall Jump")]
     public float wallJumpHorizontalSpeed = 8f;
     public float wallJumpVerticalSpeed = 12f;
     public float wallJumpDuration = 0.2f;
-
     private float wallJumpTimer = 0f;
     private bool isWallJumping = false;
-
-    [Header("Respawn")]
     public Transform spawnPoint;
     public float respawnDelay = 1.5f;
-
     private float respawnTimer = 0f;
 
     public enum FacingDirection
@@ -102,18 +78,18 @@ public class PlayerController : MonoBehaviour
 
             if (respawnTimer <= 0)
             {
-                Respawn();
+                respawn();
             }
 
             return;
         }
 
-        CheckForGround();
-        CheckForWalls();
+        checkForGround();
+        checkForWalls();
 
         if (Keyboard.current.kKey.wasPressedThisFrame)
         {
-            Die();
+            die();
             return;
         }
 
@@ -122,7 +98,7 @@ public class PlayerController : MonoBehaviour
             dashCooldownTimer -= Time.deltaTime;
         }
 
-        if (isGrounded && verticalSpeed <= 0 && !isJumping)
+        if (grounded && verticalSpeed <= 0 && !isJumping)
         {
             coyoteTimer = coyoteTime;
             canAirDash = true;
@@ -159,7 +135,7 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        MovementUpdate(input);
+        movementUpdate(input);
 
         if (isWallJumping)
         {
@@ -170,9 +146,9 @@ public class PlayerController : MonoBehaviour
         {
             if (dashCooldownTimer <= 0)
             {
-                if (isGrounded || canAirDash)
+                if (grounded || canAirDash)
                 {
-                    StartDash();
+                    startDash();
                     return;
                 }
             }
@@ -180,18 +156,18 @@ public class PlayerController : MonoBehaviour
 
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
-            if (isGrounded)
+            if (grounded)
             {
                 isJumping = true;
                 coyoteTimer = 0;
             }
             else if (touchingLeftWall)
             {
-                WallJump(1f);
+                wallJump(1f);
             }
             else if (touchingRightWall)
             {
-                WallJump(-1f);
+                wallJump(-1f);
             }
             else if (coyoteTimer > 0)
             {
@@ -201,7 +177,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    public void MovementUpdate(Vector2 movementInput)
+    public void movementUpdate(Vector2 movementInput)
     {
         playerInput = movementInput;
     }
@@ -213,9 +189,8 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        CheckForGround();
+        checkForGround();
 
-        // Dash Movement
         if (isDashing)
         {
             horizontalSpeed = dashDirection * dashSpeed;
@@ -224,7 +199,7 @@ public class PlayerController : MonoBehaviour
             rigi.linearVelocity = new Vector2(
                 horizontalSpeed, verticalSpeed);
 
-            UpdateCharacterState();
+            updateCharacterState();
 
             dashTimer -= Time.fixedDeltaTime;
 
@@ -238,7 +213,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        // Wall Jump Movement
+  
         if (isWallJumping)
         {
             wallJumpTimer -= Time.fixedDeltaTime;
@@ -250,7 +225,7 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            // Normal Horizontal Movement
+     
             float targetSpeed = playerInput.x * moveSpeed;
 
             if (playerInput.x != 0)
@@ -269,8 +244,8 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        // Vertical Movement
-        if (!isGrounded || verticalSpeed > 0)
+      
+        if (!grounded || verticalSpeed > 0)
         {
             verticalSpeed += gravity * Time.fixedDeltaTime;
 
@@ -284,7 +259,7 @@ public class PlayerController : MonoBehaviour
             verticalSpeed = 0;
         }
 
-        // Normal Jump
+        
         if (isJumping)
         {
             verticalSpeed = jumpVelocity;
@@ -294,12 +269,12 @@ public class PlayerController : MonoBehaviour
         rigi.linearVelocity = new Vector2(
             horizontalSpeed, verticalSpeed);
 
-        UpdateCharacterState();
+        updateCharacterState();
     }
 
-    private void StartDash()
+    private void startDash()
     {
-        if (!isGrounded)
+        if (!grounded)
         {
             canAirDash = false;
         }
@@ -321,7 +296,7 @@ public class PlayerController : MonoBehaviour
         verticalSpeed = 0;
     }
 
-    private void WallJump(float direction)
+    private void wallJump(float direction)
     {
         horizontalSpeed = direction * wallJumpHorizontalSpeed;
         verticalSpeed = wallJumpVerticalSpeed;
@@ -342,16 +317,16 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void CheckForGround()
+    private void checkForGround()
     {
-        isGrounded = Physics2D.OverlapBox(
+        grounded = Physics2D.OverlapBox(
             transform.position + (Vector3)groundCheckOffset,
             groundCheckSize,
             0,
             groundCheckMask);
     }
 
-    private void CheckForWalls()
+    private void checkForWalls()
     {
         Vector2 leftOffset = new Vector2(
             -wallCheckOffset.x, wallCheckOffset.y);
@@ -369,27 +344,27 @@ public class PlayerController : MonoBehaviour
             groundCheckMask);
     }
 
-    public bool IsWalking()
+    public bool isWalking()
     {
         return CurrentState == CharacterState.walking;
     }
 
-    public bool IsGrounded()
+    public bool isGrounded()
     {
-        return isGrounded;
+        return grounded;
     }
 
-    public bool IsFalling()
+    public bool isFalling()
     {
-        return !isGrounded && verticalSpeed < 0;
+        return !grounded && verticalSpeed < 0;
     }
 
-    public FacingDirection GetFacingDirection()
+    public FacingDirection getFacingDirection()
     {
         return lastDirection;
     }
 
-    private void UpdateCharacterState()
+    private void updateCharacterState()
     {
         if (CurrentState == CharacterState.dead)
         {
@@ -398,13 +373,13 @@ public class PlayerController : MonoBehaviour
 
         if (isDashing)
         {
-            if (isGrounded)
+            if (grounded)
             {
-                ChangeState(CharacterState.walking);
+                changeState(CharacterState.walking);
             }
             else
             {
-                ChangeState(CharacterState.jumping);
+                changeState(CharacterState.jumping);
             }
 
             return;
@@ -412,23 +387,23 @@ public class PlayerController : MonoBehaviour
 
         if (verticalSpeed > 0)
         {
-            ChangeState(CharacterState.jumping);
+            changeState(CharacterState.jumping);
         }
-        else if (!isGrounded)
+        else if (!grounded)
         {
-            ChangeState(CharacterState.falling);
+            changeState(CharacterState.falling);
         }
         else if (horizontalSpeed != 0)
         {
-            ChangeState(CharacterState.walking);
+            changeState(CharacterState.walking);
         }
         else
         {
-            ChangeState(CharacterState.idle);
+            changeState(CharacterState.idle);
         }
     }
 
-    private void ChangeState(CharacterState newState)
+    private void changeState(CharacterState newState)
     {
         if (CurrentState == newState)
         {
@@ -439,7 +414,7 @@ public class PlayerController : MonoBehaviour
         OnStateChanged?.Invoke();
     }
 
-    public void Die()
+    public void die()
     {
         if (CurrentState == CharacterState.dead)
         {
@@ -462,12 +437,12 @@ public class PlayerController : MonoBehaviour
 
         rigi.linearVelocity = Vector2.zero;
 
-        ChangeState(CharacterState.dead);
+        changeState(CharacterState.dead);
 
         respawnTimer = respawnDelay;
     }
 
-    public void Respawn()
+    public void respawn()
     {
         if (spawnPoint == null)
         {
@@ -497,7 +472,7 @@ public class PlayerController : MonoBehaviour
 
         lastDirection = FacingDirection.right;
 
-        ChangeState(CharacterState.idle);
+        changeState(CharacterState.idle);
     }
 
     public void OnDrawGizmos()
@@ -516,5 +491,23 @@ public class PlayerController : MonoBehaviour
         Gizmos.DrawWireCube(
             transform.position + (Vector3)leftOffset,
             wallCheckSize);
+    }
+
+    public void bounce(float bounceSpeed)
+    {
+        if (CurrentState == CharacterState.dead)
+        {
+            return;
+        }
+
+        verticalSpeed = bounceSpeed;
+
+        isJumping = false;
+        isDashing = false;
+        isWallJumping = false;
+
+        dashTimer = 0;
+        wallJumpTimer = 0;
+        coyoteTimer = 0;
     }
 }
