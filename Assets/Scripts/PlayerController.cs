@@ -4,74 +4,100 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
+    // Control the maximum walking speed, acceleration and deceleration.
     public float moveSpeed = 5f;
     public float acceleration = 15f;
     public float deceleration = 20f;
+    // Store the Rigidbody2D, movement input and current horizontal speed.
     private Rigidbody2D rigi;
     private Vector2 playerInput;
     private float horizontalSpeed = 0f;
+    // Remember the direction the player is facing.
     private FacingDirection lastDirection = FacingDirection.right;
+    // Store the ground collider reference and settings for ground detection.
     public Collider2D groundCollier;
     public Vector2 groundCheckOffset = new Vector2(0f, -0.65f);
     public Vector2 groundCheckSize = new Vector2(0.5f, 0.1f);
     public LayerMask groundCheckMask;
+    // Track whether the player is touching the ground.
     private bool grounded = false;
+    // Control the jump height and time to reach the highest point.
     public float apexHeight = 3f;
     public float apexTime = 0.5f;
+    // Store the calculated gravity, jump velocity and current vertical speed.
     private float gravity;
     private float jumpVelocity;
     private float verticalSpeed = 0f;
+    // Track whether a normal jump has been requested.
     private bool isJumping = false;
+    // Limit falling speed and allow jumping shortly after leaving a platform.
     public float terminalSpeed = 15f;
     public float coyoteTime = 0.15f;
+    // Track the remaining time allowed for a coyote jump.
     private float coyoteTimer = 0f;
+    // Control the dash speed, duration and cooldown between dashes.
     public float dashSpeed = 15f;
     public float dashDuration = 0.2f;
     public float dashCooldown = 0.5f;
+    // Track the remaining dash time, cooldown and dash direction.
     private float dashTimer = 0f;
     private float dashCooldownTimer = 0f;
     private float dashDirection;
+    // Track whether the player is dashing and whether an air dash is available.
     private bool isDashing = false;
     private bool canAirDash = true;
+    // Control the position and size of the wall detection boxes.
     public Vector2 wallCheckOffset = new Vector2(0.35f, 0f);
     public Vector2 wallCheckSize = new Vector2(0.15f, 0.8f);
+    // Track whether the player is touching a wall on either side.
     private bool touchingLeftWall = false;
     private bool touchingRightWall = false;
+    // Control the speed and duration of the wall jump movement.
     public float wallJumpHorizontalSpeed = 8f;
     public float wallJumpVerticalSpeed = 12f;
     public float wallJumpDuration = 0.2f;
+    // Track the wall jump timer and whether a wall jump is active.
     private float wallJumpTimer = 0f;
     private bool isWallJumping = false;
+    // Store the respawn position and delay before the player returns.
     public Transform spawnPoint;
     public float respawnDelay = 1.5f;
+    // Track the remaining time before respawning.
     private float respawnTimer = 0f;
 
+    // Define the two directions the player can face.
     public enum FacingDirection
     {
         left, right
     }
 
+    // Define the possible movement and animation states.
     public enum CharacterState
     {
         idle, walking, jumping, falling, dead
     }
 
+    // Store the current state so other scripts can read it.
     public CharacterState CurrentState { get; private set; }
 
+    // Notify other scripts when the character state changes.
     public Action OnStateChanged;
 
     void Start()
     {
         rigi = GetComponent<Rigidbody2D>();
 
+        // Disable Unity gravity because we calculate our own gravity.
         rigi.gravityScale = 0;
 
+        // Calculate gravity and jump velocity using the jump height and apex time.
         gravity = -2 * apexHeight / Mathf.Pow(apexTime, 2);
         jumpVelocity = 2 * apexHeight / apexTime;
     }
 
     void Update()
     {
+        // Wait for the respawn timer while the player is dead.
         if (CurrentState == CharacterState.dead)
         {
             respawnTimer -= Time.deltaTime;
@@ -87,17 +113,20 @@ public class PlayerController : MonoBehaviour
         checkForGround();
         checkForWalls();
 
+        // Press K to test the death and respawn mechanic.
         if (Keyboard.current.kKey.wasPressedThisFrame)
         {
             die();
             return;
         }
 
+        // Reduce the cooldown timer until the next dash is available.
         if (dashCooldownTimer > 0)
         {
             dashCooldownTimer -= Time.deltaTime;
         }
 
+        // Reset coyote time and air dash when the player is on the ground.
         if (grounded && verticalSpeed <= 0 && !isJumping)
         {
             coyoteTimer = coyoteTime;
@@ -113,6 +142,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
+        // Read A and D input and update the facing direction.
         Vector2 input = new Vector2();
 
         if (Keyboard.current.aKey.isPressed)
@@ -142,6 +172,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
+        // Start a dash only when the cooldown is finished and a dash is available.
         if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
         {
             if (dashCooldownTimer <= 0)
@@ -154,6 +185,7 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+        // Choose a normal jump, wall jump or coyote jump when Space is pressed.
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             if (grounded)
@@ -177,11 +209,13 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // Store the movement input for use in FixedUpdate.
     public void movementUpdate(Vector2 movementInput)
     {
         playerInput = movementInput;
     }
 
+    // Update the physics movement using a fixed time step.
     void FixedUpdate()
     {
         if (CurrentState == CharacterState.dead)
@@ -193,6 +227,7 @@ public class PlayerController : MonoBehaviour
 
         if (isDashing)
         {
+            // Replace normal movement with dash speed and prevent falling during the dash.
             horizontalSpeed = dashDirection * dashSpeed;
             verticalSpeed = 0;
 
@@ -201,8 +236,10 @@ public class PlayerController : MonoBehaviour
 
             updateCharacterState();
 
+            // Reduce the dash timer to control how long the dash lasts.
             dashTimer -= Time.fixedDeltaTime;
 
+            // End the dash, restore walking speed and start the cooldown.
             if (dashTimer <= 0)
             {
                 isDashing = false;
@@ -213,7 +250,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-  
+        // Keep the wall jump movement active before allowing normal horizontal control.
         if (isWallJumping)
         {
             wallJumpTimer -= Time.fixedDeltaTime;
@@ -225,7 +262,7 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-     
+            // Gradually change horizontal speed using acceleration and deceleration.
             float targetSpeed = playerInput.x * moveSpeed;
 
             if (playerInput.x != 0)
@@ -244,11 +281,12 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-      
+        // Apply custom gravity while airborne and stop vertical movement on the ground.
         if (!grounded || verticalSpeed > 0)
         {
             verticalSpeed += gravity * Time.fixedDeltaTime;
 
+            // Limit the maximum falling speed.
             if (verticalSpeed < -terminalSpeed)
             {
                 verticalSpeed = -terminalSpeed;
@@ -259,7 +297,7 @@ public class PlayerController : MonoBehaviour
             verticalSpeed = 0;
         }
 
-        
+        // Apply the calculated jump velocity once when a jump is requested.
         if (isJumping)
         {
             verticalSpeed = jumpVelocity;
@@ -272,13 +310,16 @@ public class PlayerController : MonoBehaviour
         updateCharacterState();
     }
 
+    // Prepare the dash direction, duration and movement settings.
     private void startDash()
     {
+        // Disable air dash after using it so the player cannot dash again before landing.
         if (!grounded)
         {
             canAirDash = false;
         }
 
+        // Choose the dash direction based on the current facing direction.
         if (lastDirection == FacingDirection.right)
         {
             dashDirection = 1f;
@@ -296,6 +337,7 @@ public class PlayerController : MonoBehaviour
         verticalSpeed = 0;
     }
 
+    // Push the player upwards and away from the wall using horizontal and vertical speed.
     private void wallJump(float direction)
     {
         horizontalSpeed = direction * wallJumpHorizontalSpeed;
@@ -317,6 +359,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // Use OverlapBox to detect the ground using the selected layer mask.
     private void checkForGround()
     {
         grounded = Physics2D.OverlapBox(
@@ -326,6 +369,7 @@ public class PlayerController : MonoBehaviour
             groundCheckMask);
     }
 
+    // Use two OverlapBoxes to detect walls on the left and right sides.
     private void checkForWalls()
     {
         Vector2 leftOffset = new Vector2(
@@ -344,26 +388,31 @@ public class PlayerController : MonoBehaviour
             groundCheckMask);
     }
 
+    // Return whether the player is currently walking.
     public bool isWalking()
     {
         return CurrentState == CharacterState.walking;
     }
 
+    // Return the current ground detection result.
     public bool isGrounded()
     {
         return grounded;
     }
 
+    // Check whether the player is airborne and moving downwards.
     public bool isFalling()
     {
         return !grounded && verticalSpeed < 0;
     }
 
+    // Return the facing direction for other scripts such as PlayerVisuals.
     public FacingDirection getFacingDirection()
     {
         return lastDirection;
     }
 
+    // Choose the character state based on movement and ground detection.
     private void updateCharacterState()
     {
         if (CurrentState == CharacterState.dead)
@@ -403,6 +452,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // Change the state only when needed and notify the animation script.
     private void changeState(CharacterState newState)
     {
         if (CurrentState == newState)
@@ -414,6 +464,7 @@ public class PlayerController : MonoBehaviour
         OnStateChanged?.Invoke();
     }
 
+    // Stop movement, reset special movement and start the respawn timer.
     public void die()
     {
         if (CurrentState == CharacterState.dead)
@@ -442,6 +493,7 @@ public class PlayerController : MonoBehaviour
         respawnTimer = respawnDelay;
     }
 
+    // Return the player to the spawn point and reset movement and character state.
     public void respawn()
     {
         if (spawnPoint == null)
@@ -475,6 +527,7 @@ public class PlayerController : MonoBehaviour
         changeState(CharacterState.idle);
     }
 
+    // Display the ground and wall detection boxes in the Scene View for testing.
     public void OnDrawGizmos()
     {
         Gizmos.DrawWireCube(
@@ -493,6 +546,7 @@ public class PlayerController : MonoBehaviour
             wallCheckSize);
     }
 
+    // Launch the player upwards and cancel other special movement to prevent conflicts.
     public void bounce(float bounceSpeed)
     {
         if (CurrentState == CharacterState.dead)
